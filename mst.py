@@ -9,11 +9,24 @@ from scipy.spatial.distance import pdist, squareform
 import tracemalloc
 import time
 
+from mnist import read_images, read_labels
+
 # ------ Spectral Based Clustering ------
-emnist = load_dataset("galilai-group/emnist")
-mnist = load_dataset("ylecun/mnist")
-subset_emnist = emnist['train'][0:10000]
-subset = mnist['train'][0:70000]
+
+path_emnist_byclass_images = "gzip/emnist-byclass-train-images-idx3-ubyte.gz"
+path_emnist_byclass_labels = "gzip/emnist-byclass-train-labels-idx1-ubyte.gz"
+
+emnist_images = read_images(path_emnist_byclass_images)
+emnist_labels = read_labels(path_emnist_byclass_labels)
+
+
+# emnist = load_dataset("galilai-group/emnist")
+# mnist = load_dataset("ylecun/mnist")
+# subset_emnist = emnist['train'][0:10000]
+# subset = mnist['train'][0:70000]
+
+subset_emnist_images = emnist_images[0:100000]
+subset_emnist_lables = emnist_labels[0:100000]
 
 #timing 
 # st_cpu = time.process_time()
@@ -27,9 +40,9 @@ data_process_time_start = time.time()
 # X = X.reshape(len(X), -1)          # (1000, 784)
 # y = np.array(subset['label'])
 
-X = np.array([np.array(img) for img in subset_emnist['image']], dtype=np.float32) / 255.0
+X = np.array([np.array(img) for img in subset_emnist_images], dtype=np.float32) / 255.0
 X = X.reshape(len(X), -1)          # (1000, 784)
-y = np.array(subset_emnist['label'])
+y = np.array(subset_emnist_lables)
 
 data_process_time_elapsed = time.time() - data_process_time_start
 
