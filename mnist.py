@@ -23,11 +23,6 @@ def test():
     x_test =  read_images(f"{DATA_DIR}/emnist-byclass-test-images-idx3-ubyte.gz")
     y_test =  read_labels(f"{DATA_DIR}/emnist-byclass-test-labels-idx1-ubyte.gz")
 
-    x_train = shuffle(x_train, random_state=42)
-    y_train = shuffle(y_train, random_state=42)
-    x_test = shuffle(x_test, random_state=42)
-    y_test = shuffle(y_test, random_state=42)
-
     # Mapping file: each line is "<label> <ascii code>"
     mapping = np.loadtxt(DATA_DIR / "emnist-byclass-mapping.txt", dtype=int)
     label_to_char = {int(label): chr(code) for label, code in mapping}

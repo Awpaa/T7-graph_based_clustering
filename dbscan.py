@@ -25,6 +25,13 @@ min_samples = int(sys.argv[5])
 images = read_images(f"{data_path}/emnist-byclass-train-images-idx3-ubyte.gz")
 labels_true = read_labels(f"{data_path}/emnist-byclass-train-labels-idx1-ubyte.gz")
 
+# Shuffling the dataset to ensure randomness
+#=============================================================================
+indices = np.random.default_rng(42).permutation(len(images))[:n_points]
+images = images[indices]
+labels_true = labels_true[indices]
+#=============================================================================
+
 X = images[:n_points].astype(np.float32) / 255.0
 X = X.reshape(len(X), -1)          # (n_points, 784)
 y = labels_true[:n_points]
