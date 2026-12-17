@@ -13,7 +13,11 @@ import numpy as np
 
 data_path = "gzip"
 graph_type = "knn"
+
+# ==========================================================================================
 n_points = 1000
+n_neighbors = 10
+# ==========================================================================================
 
 arguments, values = getopt.getopt(sys.argv[1:], "p:g:n:", ["path", "graph", "n_points"])
 for arg, val in arguments:
@@ -31,10 +35,6 @@ labels_true = read_labels(f"{data_path}/emnist-byclass-train-labels-idx1-ubyte.g
 X = images[:n_points].astype(np.float32) / 255.0
 X = X.reshape(len(X), -1)          # (n_points, 784)
 y = labels_true[:n_points]
-
-# ==========================================================================================
-n_neighbors = 10
-# ==========================================================================================
 
 graph_time_start_knn = time.time()
 build_knn(X, n_neighbors, mode='connectivity')
