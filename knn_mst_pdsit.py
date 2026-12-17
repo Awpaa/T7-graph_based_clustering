@@ -40,24 +40,37 @@ y = labels_true[:n_points]
 
 tracemalloc.start()
 graph_time_start_knn = time.time()
-build_knn(X, n_neighbors, mode='connectivity')
+graph1 = build_knn(X, n_neighbors, mode='distance')
 graph_time_elapsed_knn = time.time() - graph_time_start_knn
 print(f"Graph building time (knn): {graph_time_elapsed_knn:.4f} seconds")
 print(f"Memory usage (knn): {tracemalloc.get_traced_memory()[1] / 1024 / 1024:.4f} MB")
 tracemalloc.stop()
 
+X1 = images[:n_points].astype(np.float32) / 255.0
+X1 = X1.reshape(len(X1), -1)          # (n_points, 784)
+y1 = labels_true[:n_points]
+
+
+
+
+
 tracemalloc.start()
 graph_time_start_mst = time.time()
-build_mst(X, n_neighbors)
+graph2 = build_mst(X1, n_neighbors)
 graph_time_elapsed_mst = time.time() - graph_time_start_mst
 print(f"Graph building time (mst): {graph_time_elapsed_mst:.4f} seconds")
 print(f"Memory usage (mst): {tracemalloc.get_traced_memory()[1] / 1024 / 1024:.4f} MB")
 tracemalloc.stop()
 
+X2 = images[:n_points].astype(np.float32) / 255.0
+X2 = X2.reshape(len(X2), -1)          # (n_points, 784)
+y2 = labels_true[:n_points]
+
+
 
 tracemalloc.start()
 graph_time_start_pdist = time.time()
-pdist(X, metric='euclidean')
+graph4 = pdist(X2, metric='euclidean')
 graph_time_elapsed_pdist = time.time() - graph_time_start_pdist
 print(f"Graph building time (pdist): {graph_time_elapsed_pdist:.4f} seconds")
 print(f"Memory usage (pdist): {tracemalloc.get_traced_memory()[1] / 1024 / 1024:.4f} MB")

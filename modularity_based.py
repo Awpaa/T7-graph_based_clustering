@@ -8,6 +8,7 @@ import numpy as np
 import igraph as ig
 import leidenalg
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
+from scipy.spatial.distance import pdist
 
 from mnist import read_images, read_labels
 from knn import build_knn
@@ -50,8 +51,10 @@ if graph_type == "knn":
     graph = build_knn(X)
 elif graph_type == "mst":
     graph = build_mst(X)
+elif graph_type == "pdist":
+    graph = pdist(X, metric="euclidean")
 else:
-    sys.exit("Graph type must be 'knn' or 'mst'")
+    sys.exit("Graph type must be 'knn' or 'mst', or 'pdist'")
 
 graph_time_elapsed = time.time() - graph_time_start
 
