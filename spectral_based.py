@@ -75,7 +75,7 @@ tracemalloc.start()
 
 clustering_time_start = time.time()
 
-clustering = SpectralClustering(n_clusters=62, affinity='precomputed', random_state=0)
+clustering = SpectralClustering(n_clusters=62, eigen_solver="amg", affinity='precomputed', random_state=0)
 labels = clustering.fit_predict(graph)
 
 clustering_time_elapsed = time.time() - clustering_time_start
