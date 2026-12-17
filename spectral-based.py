@@ -1,5 +1,6 @@
 import sys
 import time
+import getopt
 
 import numpy as np
 from sklearn.cluster import SpectralClustering
@@ -16,9 +17,22 @@ from pathlib import Path
 # Run with: py spectral-based.py <path to gzip folder> <knn or mst> <number of points>
 #=========================================================================================
 
-data_path = sys.argv[1]
-graph_type = sys.argv[2]
-n_points = int(sys.argv[3])
+# data_path = sys.argv[1]
+# graph_type = sys.argv[2]
+# n_points = int(sys.argv[3])
+
+data_path = "gzip"
+graph_type = "knn"
+n_points = 20000
+
+arguments, values = getopt.getopt(sys.argv[1:], "p:g:n:", ["path", "graph", "n_points"])
+for arg, val in arguments:
+    if arg in ("-p", "-path"):
+        data_path = val
+    elif arg in ("-g", "-graph"):
+        graph_type = val
+    elif arg in ("-n", "-n_points"):
+        n_points = int(val)
 
 # Load the local dataset
 images = read_images(f"{data_path}/emnist-byclass-train-images-idx3-ubyte.gz")
