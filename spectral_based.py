@@ -10,6 +10,9 @@ from mnist import read_images, read_labels
 from knn import build_knn
 from mst import build_mst
 
+import csv
+from pathlib import Path
+
 #=========================================================================================
 # Run with: py spectral-based.py <path to gzip folder> <knn or mst> <number of points>
 #=========================================================================================
@@ -60,9 +63,40 @@ labels = clustering.fit_predict(graph)
 clustering_time_elapsed = time.time() - clustering_time_start
 
 # Compare clusters to the true labels (labels are only used for evaluation)
+ari = adjusted_rand_score(y, labels)
+nmi = normalized_mutual_info_score(y, labels)
+
 print(f"Graph: {graph_type}, points: {n_points}")
-print("ARI:", adjusted_rand_score(y, labels))
-print("NMI:", normalized_mutual_info_score(y, labels))
+print("ARI:", ari)
+print("NMI:", nmi)
 
 print(f"Graph build time: {graph_time_elapsed:.2f} seconds")
 print(f"Clustering time: {clustering_time_elapsed:.2f} seconds")
+
+results_dir = Path(__file__).resolve().parent / "results" / graph_type.upper() / "Spectral"
+results_dir.mkdir(parents=True, exist_ok=True)
+results_file = results_dir / "results.csv"
+fieldnames = [
+    "graph_type",
+    "algorithm",
+    "n_points",
+    "ari",
+    "nmi",
+    "graph_build_time_seconds",
+    "clustering_time_seconds",
+]
+
+write_header = not results_file.exists() or results_file.stat().st_size == 0
+with results_file.open("a", newline="", encoding="utf-8") as csv_file:
+    writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
+    if write_header:
+        writer.writeheader()
+    writer.writerow({
+        "graph_type": graph_type,
+        "algorithm": "Spectral",
+        "n_points": n_points,
+        "ari": ari,
+        "nmi": nmi,
+        "graph_build_time_seconds": graph_time_elapsed,
+        "clustering_time_seconds": clustering_time_elapsed,
+    })

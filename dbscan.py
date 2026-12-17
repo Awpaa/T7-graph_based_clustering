@@ -1,3 +1,8 @@
+import csv
+import sys
+import time
+from pathlib import Path
+
 import numpy as np
 from datasets import load_dataset
 from sklearn.neighbors import kneighbors_graph
@@ -70,9 +75,17 @@ labels = clustering.fit_predict(mst)
 
 clustering_time_elapsed = time.time() - clustering_time_start
 
-# Compare clusters to the true digits (labels are only used for evaluation)
-print("ARI:", adjusted_rand_score(y, labels))
-print("NMI:", normalized_mutual_info_score(y, labels))
+# Compare clusters to the true labels (labels are only used for evaluation)
+cluster_count = len(set(labels) - {-1})
+noise_points = int(np.sum(labels == -1))
+ari = adjusted_rand_score(y, labels)
+nmi = normalized_mutual_info_score(y, labels)
+
+print(f"Graph: {graph_type}, points: {n_points}")
+print("Clusters:", cluster_count)
+print("Noise points:", noise_points)
+print("ARI:", ari)
+print("NMI:", nmi)
 
 #more timing
 # cpu_time = time.process_time() - st_cpu
@@ -85,4 +98,39 @@ print(f"Data processing time: {data_process_time_elapsed:.2f} seconds")
 print(f"Graph build time: {graph_build_time_elapsed:.2f} seconds")
 print(f"MST build time: {mst_time_elapsed:.2f} seconds")
 print(f"Clustering time: {clustering_time_elapsed:.2f} seconds")
-print(f"Program runtime: {time.time() - time_start:.2f} seconds")
+
+results_dir = Path(__file__).resolve().parent / "results" / graph_type.upper() / "Density"
+results_dir.mkdir(parents=True, exist_ok=True)
+results_file = results_dir / "results.csv"
+fieldnames = [
+    "graph_type",
+    "algorithm",
+    "n_points",
+    "eps",
+    "min_samples",
+    "cluster_count",
+    "noise_points",
+    "ari",
+    "nmi",
+    "graph_build_time_seconds",
+    "clustering_time_seconds",
+]
+
+write_header = not results_file.exists() or results_file.stat().st_size == 0
+with results_file.open("a", newline="", encoding="utf-8") as csv_file:
+    writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
+    if write_header:
+        writer.writeheader()
+    writer.writerow({
+        "graph_type": graph_type,
+        "algorithm": "DBSCAN",
+        "n_points": n_points,
+        "eps": eps,
+        "min_samples": min_samples,
+        "cluster_count": cluster_count,
+        "noise_points": noise_points,
+        "ari": ari,
+        "nmi": nmi,
+        "graph_build_time_seconds": graph_time_elapsed,
+        "clustering_time_seconds": clustering_time_elapsed,
+    })
