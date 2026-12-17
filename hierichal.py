@@ -63,18 +63,24 @@ else:
 graph_time_elapsed = time.time() - graph_time_start
 
 print(f"Memory usage of graph: {tracemalloc.get_traced_memory()[1] / 1024 / 1024:.4f} MB")
-memory_usage = tracemalloc.get_traced_memory()[1]
+memory_usage_graph = tracemalloc.get_traced_memory()[1]
 tracemalloc.stop()
 #=============================================================================
 
 # Cluster the data, using the graph to decide which points can be merged (62 classes)
 #=============================================================================
+tracemalloc.start()
+
 clustering_time_start = time.time()
 
 clustering = AgglomerativeClustering(n_clusters=62, linkage='ward', connectivity=graph)
 labels = clustering.fit_predict(X)
 
 clustering_time_elapsed = time.time() - clustering_time_start
+
+print(f"Memory usage of clustering: {tracemalloc.get_traced_memory()[1] / 1024 / 1024:.4f} MB")
+memory_usage_clustering = tracemalloc.get_traced_memory()[1]
+tracemalloc.stop()
 #=============================================================================
 
 # Compare clusters to the true labels (labels are only used for evaluation)
@@ -100,7 +106,8 @@ fieldnames = [
     "graph_build_time_seconds",
     "clustering_time_seconds",
     "n_neighbors",
-    "memory_usage_mb",
+    "memory_usage_graph_mb",
+    "memory_usage_clustering_mb",
 ]
 
 write_header = not results_file.exists() or results_file.stat().st_size == 0
@@ -117,5 +124,6 @@ with results_file.open("a", newline="", encoding="utf-8") as csv_file:
         "graph_build_time_seconds": graph_time_elapsed,
         "clustering_time_seconds": clustering_time_elapsed,
         "n_neighbors": n_neighbors,
-        "memory_usage_mb": memory_usage / 1024 / 1024,
+        "memory_usage_graph_mb": memory_usage_graph / 1024 / 1024,
+        "memory_usage_clustering_mb": memory_usage_clustering / 1024 / 1024,
     })
