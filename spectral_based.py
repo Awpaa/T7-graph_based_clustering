@@ -17,10 +17,6 @@ from pathlib import Path
 # Run with: py spectral-based.py <path to gzip folder> <knn or mst> <number of points>
 #=========================================================================================
 
-# data_path = sys.argv[1]
-# graph_type = sys.argv[2]
-# n_points = int(sys.argv[3])
-
 data_path = "gzip"
 graph_type = "knn"
 n_points = 20000
