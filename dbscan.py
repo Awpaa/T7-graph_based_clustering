@@ -1,88 +1,59 @@
-import numpy as np
-from datasets import load_dataset
-from sklearn.neighbors import kneighbors_graph
-from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
-from scipy.sparse.csgraph import minimum_spanning_tree
-from sklearn.cluster import DBSCAN
-
-import tracemalloc
+import sys
 import time
 
-# ------ Spectral Based Clustering ------
-emnist = load_dataset("galilai-group/emnist")
-mnist = load_dataset("ylecun/mnist")
-subset_emnist = emnist['train'][0:10000]
-subset = mnist['train'][0:70000]
+import numpy as np
+from sklearn.cluster import DBSCAN
+from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
 
-#timing 
-# st_cpu = time.process_time()
-# st_wall = time.perf_counter()
+from mnist import read_images, read_labels
+from knn import build_knn
+from mst import build_mst
 
-time_start = time.time()
+#=========================================================================================
+# Run with: py dbscan.py <path to gzip folder> <knn or mst> <number of points> <eps> <min_samples>
+#=========================================================================================
 
-data_process_time_start = time.time()
+data_path = sys.argv[1]
+graph_type = sys.argv[2]
+n_points = int(sys.argv[3])
+eps = float(sys.argv[4])
+min_samples = int(sys.argv[5])
 
-# X = np.array([np.array(img) for img in subset['image']], dtype=np.float32) / 255.0
-# X = X.reshape(len(X), -1)          # (1000, 784)
-# y = np.array(subset['label'])
+# Load the local dataset
+images = read_images(f"{data_path}/emnist-byclass-train-images-idx3-ubyte.gz")
+labels_true = read_labels(f"{data_path}/emnist-byclass-train-labels-idx1-ubyte.gz")
 
-X = np.array([np.array(img) for img in subset_emnist['image']], dtype=np.float32) / 255.0
-X = X.reshape(len(X), -1)          # (1000, 784)
-y = np.array(subset_emnist['label'])
+X = images[:n_points].astype(np.float32) / 255.0
+X = X.reshape(len(X), -1)          # (n_points, 784)
+y = labels_true[:n_points]
 
-data_process_time_elapsed = time.time() - data_process_time_start
+# Build the graph
+graph_time_start = time.time()
 
-tracemalloc.start()
+if graph_type == "knn":
+    graph = build_knn(X, mode='distance')
+elif graph_type == "mst":
+    graph = build_mst(X)
+    graph.data = 1 / graph.data - 1          # DBSCAN needs distances, we make a lil switcharoo here
+else:
+    sys.exit("Graph type must be 'knn' or 'mst'")
 
-graph_build_time_start = time.time()
-# Build the KNN graph and symmetrize it
-graph = kneighbors_graph(X, n_neighbors=10, metric='euclidean', mode='distance')
-graph = graph.maximum(graph.T)
+graph_time_elapsed = time.time() - graph_time_start
 
-graph_build_time_elapsed = time.time() - graph_build_time_start
-
-
-mst_time_start = time.time()
-# Build minimum spanning tree graph
-mst = minimum_spanning_tree(graph)
-#print(mst_graph)
-mst_time_elapsed = time.time() - mst_time_start
-
-
-
-# D = squareform(pdist(X))
-# mst = minimum_spanning_tree(D)
-# mst = mst.maximum(mst.T)
-
-print(tracemalloc.get_traced_memory())
-
-tracemalloc.stop()
-
+# Cluster the graph (DBSCAN finds the number of clusters itself)
 clustering_time_start = time.time()
 
-# Cluster the graph
-# clustering = SpectralClustering(n_clusters=10, affinity='precomputed', random_state=0)
-# labels = clustering.fit_predict(mst)
-
-# Cluster the graph with emnist (62 classes)
-clustering = SpectralClustering(n_clusters=62, affinity='precomputed', random_state=0)
-labels = clustering.fit_predict(mst)
+clustering = DBSCAN(eps=eps, min_samples=min_samples, metric='precomputed')
+labels = clustering.fit_predict(graph)
 
 clustering_time_elapsed = time.time() - clustering_time_start
 
-# Compare clusters to the true digits (labels are only used for evaluation)
+# Compare clusters to the true labels (labels are only used for evaluation)
+print(f"Graph: {graph_type}, points: {n_points}")
+print("Clusters:", len(set(labels) - {-1}))
+print("Noise points:", np.sum(labels == -1))
 print("ARI:", adjusted_rand_score(y, labels))
 print("NMI:", normalized_mutual_info_score(y, labels))
 
-#more timing
-# cpu_time = time.process_time() - st_cpu
-# wall_time = time.perf_counter() - st_wall
-# print(f'CPU time:  {cpu_time:.3f} seconds')
-# print(f'Wall time: {wall_time:.3f} seconds')
-
-
-print(f"Data processing time: {data_process_time_elapsed:.2f} seconds")
-print(f"Graph build time: {graph_build_time_elapsed:.2f} seconds")
-print(f"MST build time: {mst_time_elapsed:.2f} seconds")
+print(f"Graph build time: {graph_time_elapsed:.2f} seconds")
 print(f"Clustering time: {clustering_time_elapsed:.2f} seconds")
-print(f"Program runtime: {time.time() - time_start:.2f} seconds")
