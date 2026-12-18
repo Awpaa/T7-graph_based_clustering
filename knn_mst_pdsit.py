@@ -17,7 +17,7 @@ data_path = "gzip"
 graph_type = "knn"
 
 # ==========================================================================================
-n_points = 1000
+n_points = 5000
 n_neighbors = 10
 # ==========================================================================================
 
@@ -40,7 +40,7 @@ y = labels_true[:n_points]
 
 tracemalloc.start()
 graph_time_start_knn = time.time()
-build_knn(X, n_neighbors, mode='connectivity')
+build_knn(X, n_neighbors, mode='distance')
 graph_time_elapsed_knn = time.time() - graph_time_start_knn
 print(f"Graph building time (knn): {graph_time_elapsed_knn:.4f} seconds")
 

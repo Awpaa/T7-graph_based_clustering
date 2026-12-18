@@ -4,7 +4,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from sklearn.cluster import DBSCAN
+from datasets import load_dataset
+from sklearn.neighbors import kneighbors_graph
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
 
 from mnist import read_images, read_labels
@@ -52,8 +53,13 @@ graph_time_elapsed = time.time() - graph_time_start
 # Cluster the graph (DBSCAN finds the number of clusters itself)
 clustering_time_start = time.time()
 
-clustering = DBSCAN(eps=eps, min_samples=min_samples, metric='precomputed')
-labels = clustering.fit_predict(graph)
+# Cluster the graph
+# clustering = SpectralClustering(n_clusters=10, affinity='precomputed', random_state=0)
+# labels = clustering.fit_predict(mst)
+
+# Cluster the graph with emnist (62 classes)
+clustering = SpectralClustering(n_clusters=62, affinity='precomputed', random_state=0)
+labels = clustering.fit_predict(mst)
 
 clustering_time_elapsed = time.time() - clustering_time_start
 
@@ -69,7 +75,16 @@ print("Noise points:", noise_points)
 print("ARI:", ari)
 print("NMI:", nmi)
 
-print(f"Graph build time: {graph_time_elapsed:.2f} seconds")
+#more timing
+# cpu_time = time.process_time() - st_cpu
+# wall_time = time.perf_counter() - st_wall
+# print(f'CPU time:  {cpu_time:.3f} seconds')
+# print(f'Wall time: {wall_time:.3f} seconds')
+
+
+print(f"Data processing time: {data_process_time_elapsed:.2f} seconds")
+print(f"Graph build time: {graph_build_time_elapsed:.2f} seconds")
+print(f"MST build time: {mst_time_elapsed:.2f} seconds")
 print(f"Clustering time: {clustering_time_elapsed:.2f} seconds")
 
 results_dir = Path(__file__).resolve().parent / "results" / graph_type.upper() / "Density"
