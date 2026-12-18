@@ -13,19 +13,18 @@ from mst import build_mst
 import csv
 from pathlib import Path
 
-#=========================================================================================
-# Run with: py spectral-based.py <path to gzip folder> <knn or mst> <number of points>
-#=========================================================================================
+import tracemalloc
 
-# data_path = sys.argv[1]
-# graph_type = sys.argv[2]
-# n_points = int(sys.argv[3])
+#===========================================================================================================
+# Run with: py spectral-based.py <path to gzip folder> <knn or mst> <number of points> <number of neighbors>
+#===========================================================================================================
 
 data_path = "gzip"
 graph_type = "knn"
 n_points = 20000
+n_neighbors = 10
 
-arguments, values = getopt.getopt(sys.argv[1:], "p:g:n:", ["path", "graph", "n_points"])
+arguments, values = getopt.getopt(sys.argv[1:], "p:g:n:k:", ["path", "graph", "n_points", "n_neighbors"])
 for arg, val in arguments:
     if arg in ("-p", "-path"):
         data_path = val
@@ -33,34 +32,58 @@ for arg, val in arguments:
         graph_type = val
     elif arg in ("-n", "-n_points"):
         n_points = int(val)
+    elif arg in ("-k", "-n_neighbors"):
+        n_neighbors = int(val)
 
 # Load the local dataset
 images = read_images(f"{data_path}/emnist-byclass-train-images-idx3-ubyte.gz")
 labels_true = read_labels(f"{data_path}/emnist-byclass-train-labels-idx1-ubyte.gz")
+
+# Shuffling the dataset to ensure some randomness
+#=============================================================================
+indices = np.random.default_rng(42).permutation(len(images))[:n_points]
+images = images[indices]
+labels_true = labels_true[indices]
+#=============================================================================
 
 X = images[:n_points].astype(np.float32) / 255.0
 X = X.reshape(len(X), -1)          # (n_points, 784)
 y = labels_true[:n_points]
 
 # Build the graph
-graph_time_start = time.time()
+#=============================================================================
+tracemalloc.start()
 
+graph_time_start = time.time()
 if graph_type == "knn":
-    graph = build_knn(X)
+    graph = build_knn(X, n_neighbors)
 elif graph_type == "mst":
-    graph = build_mst(X)
+    graph = build_mst(X, n_neighbors)
 else:
     sys.exit("Graph type must be 'knn' or 'mst'")
-
 graph_time_elapsed = time.time() - graph_time_start
 
+print(f"Memory usage of graph: {tracemalloc.get_traced_memory()[1] / 1024 / 1024:.4f} MB")
+memory_usage_graph = tracemalloc.get_traced_memory()[1]
+tracemalloc.stop()
+#=============================================================================
+
+
 # Cluster the graph (62 classes in emnist byclass)
+#=================================================================================
+tracemalloc.start()
+
 clustering_time_start = time.time()
 
-clustering = SpectralClustering(n_clusters=62, affinity='precomputed', random_state=0)
+clustering = SpectralClustering(n_clusters=62, eigen_solver="amg", affinity='precomputed', random_state=0)
 labels = clustering.fit_predict(graph)
 
 clustering_time_elapsed = time.time() - clustering_time_start
+
+print(f"Memory usage of clustering: {tracemalloc.get_traced_memory()[1] / 1024 / 1024:.4f} MB")
+memory_usage_clustering = tracemalloc.get_traced_memory()[1]
+tracemalloc.stop()
+#=================================================================================
 
 # Compare clusters to the true labels (labels are only used for evaluation)
 ari = adjusted_rand_score(y, labels)
@@ -84,6 +107,9 @@ fieldnames = [
     "nmi",
     "graph_build_time_seconds",
     "clustering_time_seconds",
+    "n_neighbors",
+    "memory_usage_graph_mb",
+    "memory_usage_clustering_mb",
 ]
 
 write_header = not results_file.exists() or results_file.stat().st_size == 0
@@ -99,4 +125,7 @@ with results_file.open("a", newline="", encoding="utf-8") as csv_file:
         "nmi": nmi,
         "graph_build_time_seconds": graph_time_elapsed,
         "clustering_time_seconds": clustering_time_elapsed,
+        "n_neighbors": n_neighbors,
+        "memory_usage_graph_mb": memory_usage_graph / 1024 / 1024,
+        "memory_usage_clustering_mb": memory_usage_clustering / 1024 / 1024,
     })

@@ -7,62 +7,50 @@ import numpy as np
 from datasets import load_dataset
 from sklearn.neighbors import kneighbors_graph
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
-from scipy.sparse.csgraph import minimum_spanning_tree
-from sklearn.cluster import DBSCAN
 
-import tracemalloc
-import time
+from mnist import read_images, read_labels
+from knn import build_knn
+from mst import build_mst
 
-# ------ Spectral Based Clustering ------
-emnist = load_dataset("galilai-group/emnist")
-mnist = load_dataset("ylecun/mnist")
-subset_emnist = emnist['train'][0:10000]
-subset = mnist['train'][0:70000]
+#=========================================================================================
+# Run with: py dbscan.py <path to gzip folder> <knn or mst> <number of points> <eps> <min_samples>
+#=========================================================================================
 
-#timing 
-# st_cpu = time.process_time()
-# st_wall = time.perf_counter()
+data_path = sys.argv[1]
+graph_type = sys.argv[2]
+n_points = int(sys.argv[3])
+eps = float(sys.argv[4])
+min_samples = int(sys.argv[5])
 
-time_start = time.time()
+# Load the local dataset
+images = read_images(f"{data_path}/emnist-byclass-train-images-idx3-ubyte.gz")
+labels_true = read_labels(f"{data_path}/emnist-byclass-train-labels-idx1-ubyte.gz")
 
-data_process_time_start = time.time()
+# Shuffling the dataset to ensure randomness
+#=============================================================================
+indices = np.random.default_rng(42).permutation(len(images))[:n_points]
+images = images[indices]
+labels_true = labels_true[indices]
+#=============================================================================
 
-# X = np.array([np.array(img) for img in subset['image']], dtype=np.float32) / 255.0
-# X = X.reshape(len(X), -1)          # (1000, 784)
-# y = np.array(subset['label'])
+X = images[:n_points].astype(np.float32) / 255.0
+X = X.reshape(len(X), -1)          # (n_points, 784)
+y = labels_true[:n_points]
 
-X = np.array([np.array(img) for img in subset_emnist['image']], dtype=np.float32) / 255.0
-X = X.reshape(len(X), -1)          # (1000, 784)
-y = np.array(subset_emnist['label'])
+# Build the graph
+graph_time_start = time.time()
 
-data_process_time_elapsed = time.time() - data_process_time_start
+if graph_type == "knn":
+    graph = build_knn(X, mode='distance')
+elif graph_type == "mst":
+    graph = build_mst(X)
+    graph.data = 1 / graph.data - 1          # DBSCAN needs distances, we make a lil switcharoo here
+else:
+    sys.exit("Graph type must be 'knn' or 'mst'")
 
-tracemalloc.start()
+graph_time_elapsed = time.time() - graph_time_start
 
-graph_build_time_start = time.time()
-# Build the KNN graph and symmetrize it
-graph = kneighbors_graph(X, n_neighbors=10, metric='euclidean', mode='distance')
-graph = graph.maximum(graph.T)
-
-graph_build_time_elapsed = time.time() - graph_build_time_start
-
-
-mst_time_start = time.time()
-# Build minimum spanning tree graph
-mst = minimum_spanning_tree(graph)
-#print(mst_graph)
-mst_time_elapsed = time.time() - mst_time_start
-
-
-
-# D = squareform(pdist(X))
-# mst = minimum_spanning_tree(D)
-# mst = mst.maximum(mst.T)
-
-print(tracemalloc.get_traced_memory())
-
-tracemalloc.stop()
-
+# Cluster the graph (DBSCAN finds the number of clusters itself)
 clustering_time_start = time.time()
 
 # Cluster the graph

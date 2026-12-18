@@ -43,7 +43,7 @@ graph_time_start_knn = time.time()
 build_knn(X, n_neighbors, mode='distance')
 graph_time_elapsed_knn = time.time() - graph_time_start_knn
 print(f"Graph building time (knn): {graph_time_elapsed_knn:.4f} seconds")
-print(f"Memory usage (knn): {tracemalloc.get_traced_memory()[1] / 1024 / 1024:.4f} MB")
+
 tracemalloc.stop()
 
 tracemalloc.start()
