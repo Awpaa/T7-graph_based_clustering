@@ -30,6 +30,12 @@ METRICS = {
 
 SKIP_FOLDERS = {"density"}
 
+# Fix misspelled folder names in the graph titles and file names (lowercase key)
+NAME_FIXES = {
+    "hierichal": "Hierarchical",
+    "hierichail": "Hierarchical",
+}
+
 
 def method_name(csv_path, df):
     """Return (graph_type, algorithm), e.g. ("KNN", "Hierichal")."""
@@ -38,6 +44,7 @@ def method_name(csv_path, df):
     # Fall back to the CSV columns if the folder names look wrong
     if graph_type.lower() in ("results", ""):
         graph_type = str(df["graph_type"].iloc[0]).upper() if "graph_type" in df.columns else "unknown"
+    algorithm = NAME_FIXES.get(algorithm.lower(), algorithm)
     return graph_type, algorithm
 
 
